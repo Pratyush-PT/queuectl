@@ -1,0 +1,209 @@
+Metadata-Version: 2.4
+Name: queuectl
+Version: 0.1.0
+Summary: A CLI-based background job queue system
+Home-page: https://github.com/yourusername/queuectl
+Author: Your Name
+Author-email: your.email@example.com
+Classifier: Development Status :: 3 - Alpha
+Classifier: Intended Audience :: Developers
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.8
+Classifier: Programming Language :: Python :: 3.9
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Requires-Python: >=3.8
+Description-Content-Type: text/markdown
+Requires-Dist: click>=8.1.7
+Requires-Dist: rich>=13.6.0
+Requires-Dist: python-dateutil>=2.8.2
+Requires-Dist: SQLAlchemy>=2.0.23
+Requires-Dist: aiosqlite>=0.19.0
+Requires-Dist: asyncio>=3.4.3
+Requires-Dist: python-json-logger>=2.0.7
+Requires-Dist: pydantic>=2.4.2
+Requires-Dist: tenacity>=8.2.3
+Dynamic: author
+Dynamic: author-email
+Dynamic: classifier
+Dynamic: description
+Dynamic: description-content-type
+Dynamic: home-page
+Dynamic: requires-dist
+Dynamic: requires-python
+Dynamic: summary
+
+# queuectl - Background Job Queue System
+
+A CLI-based background job queue system that manages background jobs with worker processes, handles retries using exponential backoff, and maintains a Dead Letter Queue (DLQ) for permanently failed jobs.
+
+## Features
+
+- ✅ Job enqueuing and execution
+- ✅ Multiple worker support
+- ✅ Automatic retries with exponential backoff
+- ✅ Dead Letter Queue (DLQ) for failed jobs
+- ✅ Persistent storage using SQLite
+- ✅ Configurable retry and timeout settings
+- ✅ Clean CLI interface with rich formatting
+
+## Installation
+
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd queuectl
+```
+
+2. Create and activate a virtual environment:
+```bash
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+```
+
+3. Install dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+4. Install the package in development mode:
+```bash
+pip install -e .
+```
+
+## Usage
+
+### Basic Commands
+
+1. Enqueue a job:
+```bash
+queuectl enqueue '{"command": "echo Hello World", "max_retries": 3}'
+# Or simply:
+queuectl enqueue 'echo Hello World'
+```
+
+2. Start workers:
+```bash
+queuectl worker start --count 3
+```
+
+3. Stop workers:
+```bash
+queuectl worker stop
+```
+
+4. View queue status:
+```bash
+queuectl status
+```
+
+5. List jobs:
+```bash
+queuectl list
+queuectl list --state pending
+```
+
+### Dead Letter Queue Management
+
+1. List failed jobs:
+```bash
+queuectl dlq list
+```
+
+2. Retry a failed job:
+```bash
+queuectl dlq retry <job-id>
+```
+
+### Configuration Management
+
+1. Set configuration:
+```bash
+queuectl config set max-retries 5
+queuectl config set backoff-base 2
+```
+
+2. Get configuration:
+```bash
+queuectl config get max-retries
+```
+
+## Architecture
+
+### Components
+
+1. **Job Queue**
+   - Jobs are stored in SQLite database
+   - Each job has a unique ID and state
+   - States: pending, processing, completed, failed, dead
+
+2. **Workers**
+   - Multiple workers can run in parallel
+   - Each worker processes one job at a time
+   - Graceful shutdown support
+
+3. **Retry Mechanism**
+   - Exponential backoff: delay = base ^ attempts
+   - Configurable max retries
+   - Failed jobs move to DLQ after max retries
+
+4. **Storage**
+   - SQLite database for persistence
+   - Async operations using aiosqlite
+   - Transaction support for job updates
+
+### Job Lifecycle
+
+1. Job is enqueued (pending state)
+2. Worker picks up job (processing state)
+3. If successful → completed state
+4. If failed → failed state, scheduled for retry
+5. After max retries → dead state (in DLQ)
+
+## Testing
+
+Run the following test scenarios:
+
+1. Basic successful job:
+```bash
+queuectl enqueue 'echo "Hello, World!"'
+```
+
+2. Failed job with retry:
+```bash
+queuectl enqueue 'nonexistent-command'
+```
+
+3. Multiple workers:
+```bash
+queuectl worker start --count 3
+queuectl enqueue 'sleep 5'
+queuectl enqueue 'sleep 5'
+queuectl enqueue 'sleep 5'
+queuectl status  # Should see parallel processing
+```
+
+## Assumptions & Trade-offs
+
+1. **Storage**: SQLite was chosen for simplicity and zero dependencies. For production at scale, consider using Redis or PostgreSQL.
+
+2. **Concurrency**: Uses file-based locking for job acquisition. More sophisticated locking might be needed for very high throughput.
+
+3. **Job Types**: Currently supports shell commands only. Could be extended to support Python callables or other job types.
+
+4. **Monitoring**: Basic CLI status only. Production would need proper metrics and monitoring.
+
+## Future Improvements
+
+- [ ] Job priorities
+- [ ] Scheduled jobs
+- [ ] Web dashboard
+- [ ] Metrics and monitoring
+- [ ] Job output logging
+- [ ] Job cancellation
+- [ ] Worker health checks
+
+## License
+
+MIT
