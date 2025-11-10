@@ -211,7 +211,4 @@ queuectl status
    - Runtime updates supported
    - No hot reloading
    - Basic settings only
-
-## Demo Video
-
-A demonstration of core features is available here: [Demo Link](https://drive.google.com/file/xxx)
+   - 
